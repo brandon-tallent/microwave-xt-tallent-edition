@@ -232,5 +232,5 @@ export async function patchFirmware(file, bundle) {
     require(patch.result.overlay_sha256 === await sha256(overlay) && patch.result.update_sha256 === await sha256(update),
       'The patched file failed verification.');
   }
-  return {overlay, update, name: layout.firmware.update_name.replace(/\.mid$/, '_tallent.mid')};
+  return {overlay, update};
 }

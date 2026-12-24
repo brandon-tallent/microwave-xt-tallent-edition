@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from check_patch import apply
 
-PATCH_NAME, PAGE_NAME = "microwave-xt.xtpatch", "microwave-xt-patcher.html"
+PATCH_NAME, PAGE_NAME = "microwave-xt.xtpatch", "microwave-xt-tallent-edition-patcher.html"
 SOUNDS_NAME = "tallent-edition-sounds.syx"
 SCRIPT_MARKER = "<!-- PATCHER_SCRIPT -->"
 VERSION_MARKER = "{{VERSION}}"

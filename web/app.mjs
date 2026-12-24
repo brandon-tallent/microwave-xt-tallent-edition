@@ -22,10 +22,9 @@ input.addEventListener('change', async () => {
     const result = await patchFirmware(new Uint8Array(await file.arrayBuffer()), bundle);
     outputUrl = URL.createObjectURL(new Blob([result.update], {type: 'audio/midi'}));
     download.href = outputUrl;
-    download.download = result.name;
     download.hidden = false;
     download.click();
-    status.textContent = `Your update is ready. Send ${result.name} to the XT the way Waldorf’s update is sent.`;
+    status.textContent = `Your update is ready. Send ${download.download} to the XT the way Waldorf’s update is sent.`;
   } catch (error) {
     status.dataset.error = 'true';
     status.textContent = error instanceof Error ? error.message : 'Could not prepare the update. Please try again.';

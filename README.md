@@ -1,4 +1,4 @@
-# Microwave XT firmware - Tallent Edition
+# Microwave XT Tallent Edition
 
 An unofficial firmware extension for the Waldorf Microwave II, XT and XTk, operating system 2.33:
 
@@ -14,14 +14,14 @@ An unofficial firmware extension for the Waldorf Microwave II, XT and XTk, opera
 
 All original features remain. On an XT or XTk, the new pages sit behind Shift with the Wavetable, FM Amount and Env Amount knobs. A Microwave II plays 8 voices and reaches the new pages with the Page dial. Waldorf's update can be loaded again at any time.
 
-See the [New Features Guide](https://brandon-tallent.github.io/microwave-xt-extended-firmware/manual.html) for how everything works.
+See the [New Features Guide](https://brandon-tallent.github.io/microwave-xt-tallent-edition/manual.html) for how everything works.
 
 ## Installing
 
-**[Open the firmware patcher](https://brandon-tallent.github.io/microwave-xt-extended-firmware/)**
+**[Open the firmware patcher](https://brandon-tallent.github.io/microwave-xt-tallent-edition/)**
 
 1. Download Waldorf's **operating system 2.33 update** (`mw2_xt_xtk_sys_v233.mid`) from [Waldorf's Microwave II/XT/XTk page](https://waldorfmusic.com/legacy-microwave-ii-xt-xtk-series/).
-2. Open the patcher above and select that file. `mw2_xt_xtk_sys_v233_tallent.mid` downloads automatically.
+2. Open the patcher above and select that file. `microwave-xt-tallent-edition-<version>.mid` downloads automatically.
 3. Load the new file into a sequencer or MIDI file player and send its track to the MIDI interface connected to the XT's MIDI In. Switch off MIDI Clock and MIDI Time Code while you do this.
 4. Play the file. The display reads `Receiving System Update...` for about two and a half minutes, then `Updating System...`. Don't switch the XT off while it does.
 5. The XT restarts. As it starts up, the second line of the display names the Tallent Edition.
@@ -41,7 +41,7 @@ line of the display reads `Tallent Edition` and the version as it starts up. A v
 ending in `-dev` is a build between releases.
 
 [CHANGELOG.md](CHANGELOG.md) lists the changes in each release.
-[Releases](https://github.com/brandon-tallent/microwave-xt-extended-firmware/releases)
+[Releases](https://github.com/brandon-tallent/microwave-xt-tallent-edition/releases)
 has the patcher and the Tallent Edition Sounds for each release.
 
 Sounds that use the new features still load in Waldorf's operating system,
@@ -69,7 +69,7 @@ Build the patcher page:
 XT_STOCK_UPDATE=/path/to/mw2_xt_xtk_sys_v233.mid make release
 ```
 
-This writes `dist/microwave-xt-patcher.html`, the patcher page with your build
+This writes `dist/microwave-xt-tallent-edition-patcher.html`, the patcher page with your build
 inside it. Open it in a browser and use it as above.
 
 ## File layout
