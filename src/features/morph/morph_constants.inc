@@ -6,14 +6,13 @@ INTERP_E352           equ  1
 INTERP_HONDA          equ  2
 INTERP_LAST           equ  INTERP_HONDA
 INTERP_NAME_CHARS     equ  9
-MORPH_EDGE_BIAS       equ  $800000
+MORPH_EDGE_BIT        equ  23
+MORPH_EDGE_BIAS       equ  1<<MORPH_EDGE_BIT
 MORPH_FRACTION_SHIFT  equ  7
 MORPH_HALF_WAVE_SHIFT equ  1
-MORPH_EVEN_MASK       equ  $fffe
+VOICE_MORPH_STATE     equ  $7e
 MORPH_STATE_WAVE1     equ  0
 MORPH_STATE_WAVE2     equ  2
-MORPH_VOICE_SHIFT     equ  2
-MORPH_TRACE_SHIFT     equ  8
 MORPH_TRACE_MASK      equ  $fffe
 MORPH_STILL           equ  1
 MORPH_EASE            equ  1

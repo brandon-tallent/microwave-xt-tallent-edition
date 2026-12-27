@@ -1,7 +1,14 @@
 // Browser equivalent of patcher.py: apply the patch to the user's own copy
-// of Waldorf's update, entirely on their computer.
+// of Waldorf's update, or of a ROM image for the Xenia emulator, entirely on
+// their computer.
 const MAX_UPDATE_BYTES = 1000000;
 const ERASED = 0xff;
+// A ROM image is the whole 256 KiB flash, from the OS bank at its start.
+const ROM_BYTES = 0x40000;
+const ROM_PREFIX = [0xc0, 0xde];
+// The OS version text, as Xenia reads it: digit, '.', two digits.
+const ROM_VERSION_AT = 0x2f, ROM_VERSION_END = 0x33;
+const ROM_SUFFIX = '_tallent.bin';
 // Waldorf's update file: a Standard MIDI File of System Exclusive packets.
 const WALDORF_ID = 0x3e, MW2_ID = 0x0e, BROADCAST_ID = 0x7f, UPDATE_COMMAND = 0x71;
 const SYSEX = 0xf0, SYSEX_END = 0xf7, META = 0xff;
@@ -213,24 +220,57 @@ export function decodePatch(bundle) {
   return {hunks, extension: {start, data: extension}, result: patch.result};
 }
 
-// Returns the patched OS overlay and the patched update MIDI file.
-export async function patchFirmware(file, bundle) {
+const isRom = file => file.length === ROM_BYTES && ROM_PREFIX.every((byte, n) => file[n] === byte);
+
+// The OS version text in a ROM image, or '' when it has none.
+function romVersion(rom) {
+  const text = String.fromCharCode(...rom.subarray(ROM_VERSION_AT, ROM_VERSION_END));
+  return /^\d\.\d\d$/.test(text) ? text : '';
+}
+
+// Patches either file a user has: Waldorf's update MIDI file, giving an
+// update for the XT, or a ROM image, giving a ROM image for Xenia. Returns
+// the patched OS overlay and the patched file, which is the same kind as
+// the input (`kind` is 'update' or 'rom'), and a ROM image's file name.
+export async function patchFirmware(file, bundle, fileName = '') {
   const {layout} = bundle;
   const patch = decodePatch(bundle);
-  require(file.length <= MAX_UPDATE_BYTES, NOT_AN_UPDATE);
-  const wrong = `Choose Waldorf’s unmodified OS v${layout.firmware.version} update, ${layout.firmware.update_name}.`;
-  let stock;
-  try { stock = mainGroup(file).overlay; } catch { throw new Error(wrong); }
+  const version = layout.firmware.version;
+  const unknown = `Choose Waldorf’s OS ${version} update (${layout.firmware.update_name}) or an OS ${version} ROM image for Xenia.`;
+  require(file.length <= MAX_UPDATE_BYTES, unknown);
+  const kind = isRom(file) ? 'rom' : 'update';
+  let stock, wrong;
+  if (kind === 'rom') {
+    const found = romVersion(file);
+    require(!found || found === version, `This ROM has OS ${found}. Choose a ROM image with OS ${version}.`);
+    wrong = `Choose an unmodified OS ${version} ROM image.`;
+    stock = file.subarray(0, number(layout.firmware.overlay_bytes));
+  } else {
+    wrong = `Choose Waldorf’s unmodified OS ${version} update, ${layout.firmware.update_name}.`;
+    try { stock = mainGroup(file).overlay; } catch { throw new Error(unknown); }
+  }
   require(await sha256(stock) === layout.firmware.overlay_sha256, wrong);
   const base = number(layout.firmware.base_address), end = number(layout.extension.end);
   const overlay = new Uint8Array(end + 1 - base).fill(ERASED);
   overlay.set(stock);
   for (const {address, data} of patch.hunks) overlay.set(data, address - base);
   overlay.set(patch.extension.data, patch.extension.start - base);
-  const update = repack(file, overlay);
+  let output, name;
+  if (kind === 'rom') {
+    // The extension goes into erased flash after the stock OS; the factory
+    // waves, Sounds and Multis after the OS bank stay as they are.
+    require(file.subarray(stock.length, overlay.length).every(byte => byte === ERASED), wrong);
+    output = file.slice();
+    output.set(overlay);
+    const stem = fileName.replace(/^.*[\\/]/, '').replace(/\.[^.]*$/, '');
+    name = (stem || `mw2_xt_v${version.replace('.', '')}`) + ROM_SUFFIX;
+  } else {
+    output = repack(file, overlay);
+  }
   if (patch.result) {
-    require(patch.result.overlay_sha256 === await sha256(overlay) && patch.result.update_sha256 === await sha256(update),
+    require(patch.result.overlay_sha256 === await sha256(overlay) &&
+      (kind === 'rom' || patch.result.update_sha256 === await sha256(output)),
       'The patched file failed verification.');
   }
-  return {overlay, update};
+  return {overlay, output, kind, name};
 }

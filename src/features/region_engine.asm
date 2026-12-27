@@ -1,0 +1,8 @@
+	include	"features/effects/effects.asm"
+	include	"features/effects/stock_effects.asm"
+	include	"features/effects/spiral.asm"
+	include	"features/effects/crystal.asm"
+	include	"features/effects/growl.asm"
+	include	"features/effects/tank.asm"
+	include	"features/effects/effects_page.asm"
+	include	"features/dsp_kernels/dsp_routines_table.asm"

@@ -1,101 +1,83 @@
-; ---- The voice map ----
-; FRAME_VOICE_DSP_MAP_TABLE holds a word per physical voice: the DSP row in
-; the high byte, the PLATFORM_DSP_CHANNEL_PORT_TABLE index in the low byte.
-VOICES_MAIN_SLOTS       equ  9
-VOICES_EXPANSION_SLOTS  equ  8
-VOICES_EXPANDED         equ  VOICES_MAIN_SLOTS+2*VOICES_EXPANSION_SLOTS
-VOICES_PORT_MAIN        equ  2
-VOICES_PORT_EXPANSION_2 equ  1
-VOICES_PORT_EXPANSION_1 equ  0
-VOICES_ROW_SHIFT        equ  8
-VOICES_FIRST_EXPANSION_2 equ VOICES_MAIN_SLOTS
-VOICES_FIRST_EXPANSION_1 equ VOICES_MAIN_SLOTS+VOICES_EXPANSION_SLOTS
+; Voices: the refresh of an expanded XT's 30 voices, a row at a time: a row is
+; a voice on each DSP.
 
-voices_install_map:
-	move.w	#VOICES_EXPANDED,VOICE_COUNT.l
-	lea	voices_map(pc),a0
-	lea	FRAME_VOICE_DSP_MAP_TABLE.l,a1
-	moveq	#VOICES_EXPANDED-1,d0
-voices_install_map_entry:
-	move.w	(a0)+,(a1)+
-	dbf	d0,voices_install_map_entry
-	jmp	ui_begin_global_init_dial_prime.l
+VOICES_EVENT_BUFFER       equ  ui_service_stack_event_buffer_offset+3*4
 
 voices_refresh:
-	cmpi.w	#VOICES_EXPANDED,VOICE_COUNT.l
+	bsr.w	plans_unchecked
+	cmpi.w	#VOICE_EXPANDED_COUNT,VOICE_COUNT.w
 	beq.b	voices_refresh_rows
 	jmp	ui_service_refresh_configured_voices.l
 voices_refresh_rows:
-	lea	FRAME_VOICE_DSP_REFRESH_PHYSICAL_VOICE_INDEX.l,a4
-	lea	ui_service_stack_event_buffer_offset(sp),a3
+	; The frames keep A3, A4 and A6 only, and what the drains call keeps D3-D7
+	; and A2-A6, so the row waits on the stack while its frames run.
+	st	VOICES_PASS.w
+	movem.l	d7/a5-a6,-(sp)
+	movea.w	#VOICE_TABLE_BASE,a3
 voices_refresh_row:
-	move.w	d3,d1
-	bsr.b	voices_refresh_voice
-	cmpi.w	#VOICES_EXPANSION_SLOTS,d3
-	bhs.b	voices_refresh_drain
-	move.w	d3,d1
-	addi.w	#VOICES_FIRST_EXPANSION_2,d1
-	bsr.b	voices_refresh_voice
-	move.w	d3,d1
-	addi.w	#VOICES_FIRST_EXPANSION_1,d1
-	bsr.b	voices_refresh_voice
-voices_refresh_drain:
-	tst.b	UI_DEMO_ACTIVE.l
+	move.w	d3,-(sp)
+	move.w	d3,dsp_voice_row_index.w
+	moveq	#0,d0
+	move.w	d3,d0
+	add.w	d0,d0
+	add.w	d3,d0
+	add.w	d0,d0
+	addi.w	#FRAME_DSP_FRAME_REFRESH_SELECTOR_BASE,d0
+	move.l	d0,FRAME_ROW_SELECTOR.w
+	movea.w	#PLATFORM_DSP_HOST_DATA,a6
+	jsr	voice_frame.w
+	lea	VOICE_DSP_VOICE_COUNT*VOICE_RECORD_STRIDE(a3),a3
+	movea.w	#PLATFORM_DSP_EXPANSION2_HOST_DATA,a6
+	jsr	voice_frame.w
+	lea	VOICE_DSP_VOICE_COUNT*VOICE_RECORD_STRIDE(a3),a3
+	movea.w	#PLATFORM_DSP_EXPANSION1_HOST_DATA,a6
+	jsr	voice_frame.w
+	lea	(1-2*VOICE_DSP_VOICE_COUNT)*VOICE_RECORD_STRIDE(a3),a3
+	move.w	(sp)+,d3
+	tst.b	UI_DEMO_ACTIVE.w
 	bne.b	voices_refresh_next_row
+	; Notes of an XTk's keyboard, then what MIDI has received.
+	cmpi.w	#PLATFORM_MODEL_XTK_TAG,PLATFORM_MODEL_TAG.w
+	bne.b	voices_refresh_drain_midi
 voices_refresh_drain_notes:
-	move.l	a3,d0
+	lea	VOICES_EVENT_BUFFER(sp),a2
+	move.l	a2,d0
 	jsr	midi_read_transposed_note_event.l
 	tst.l	d0
-	beq.b	voices_refresh_drain_controls
+	beq.b	voices_refresh_drain_midi
 	moveq	#MIDI_DISPATCH_SOURCE_LOCAL,d1
-	move.l	a3,d0
+	move.l	a2,d0
 	jsr	midi_dispatch.l
 	bra.b	voices_refresh_drain_notes
-voices_refresh_drain_controls:
-	move.l	a3,d0
-	jsr	midi_event_queue_pop.l
-	tst.l	d0
+voices_refresh_drain_midi:
+	move.w	PLATFORM_RAM_MIDI_STATE+MIDI_EVENT_RING_READ_INDEX_OFFSET.w,d0
+	cmp.w	PLATFORM_RAM_MIDI_STATE+MIDI_EVENT_RING_WRITE_INDEX_OFFSET.w,d0
 	beq.b	voices_refresh_next_row
+	lea	VOICES_EVENT_BUFFER(sp),a2
+	move.l	a2,d0
+	jsr	midi_event_queue_pop.l
 	moveq	#MIDI_DISPATCH_SOURCE_SERIAL,d1
-	move.l	a3,d0
+	move.l	a2,d0
+	moveq	#MIDI_STATUS_CLASS_MASK-256,d4
+	and.b	(a2),d4
+	cmpi.b	#MIDI_STATUS_PROGRAM_CHANGE,d4
+	beq.b	voices_refresh_any_sound
+	cmpi.b	#MIDI_STATUS_SYSTEM_CLASS,d4
+	beq.b	voices_refresh_any_sound
 	jsr	midi_dispatch.l
-	bra.b	voices_refresh_drain_controls
+	bra.b	voices_refresh_drain_midi
+voices_refresh_any_sound:
+	; A Program Change or a SysEx message may write any Sound: as outside the
+	; pass.
+	clr.b	VOICES_PASS.w
+	jsr	midi_dispatch.l
+	bsr.w	plans_unchecked
+	st	VOICES_PASS.w
+	bra.b	voices_refresh_drain_midi
 voices_refresh_next_row:
 	addq.w	#1,d3
-	cmpi.w	#VOICES_MAIN_SLOTS,d3
-	blo.b	voices_refresh_row
+	cmpi.w	#VOICE_DSP_VOICE_COUNT,d3
+	blo.w	voices_refresh_row
+	clr.b	VOICES_PASS.w
+	movem.l	(sp)+,d7/a5-a6
 	jmp	ui_service_read_volume_dial.l
-
-voices_refresh_voice:
-	move.w	d1,d0
-	mulu.w	#VOICE_RECORD_STRIDE,d0
-	addi.l	#VOICE_TABLE_BASE,d0
-	jmp	(a4)
-
-voices_map:
-	; Main DSP rows 0..8, then each expansion DSP's rows 0..7.
-	dc.w	0<<VOICES_ROW_SHIFT|VOICES_PORT_MAIN
-	dc.w	1<<VOICES_ROW_SHIFT|VOICES_PORT_MAIN
-	dc.w	2<<VOICES_ROW_SHIFT|VOICES_PORT_MAIN
-	dc.w	3<<VOICES_ROW_SHIFT|VOICES_PORT_MAIN
-	dc.w	4<<VOICES_ROW_SHIFT|VOICES_PORT_MAIN
-	dc.w	5<<VOICES_ROW_SHIFT|VOICES_PORT_MAIN
-	dc.w	6<<VOICES_ROW_SHIFT|VOICES_PORT_MAIN
-	dc.w	7<<VOICES_ROW_SHIFT|VOICES_PORT_MAIN
-	dc.w	8<<VOICES_ROW_SHIFT|VOICES_PORT_MAIN
-	dc.w	0<<VOICES_ROW_SHIFT|VOICES_PORT_EXPANSION_2
-	dc.w	1<<VOICES_ROW_SHIFT|VOICES_PORT_EXPANSION_2
-	dc.w	2<<VOICES_ROW_SHIFT|VOICES_PORT_EXPANSION_2
-	dc.w	3<<VOICES_ROW_SHIFT|VOICES_PORT_EXPANSION_2
-	dc.w	4<<VOICES_ROW_SHIFT|VOICES_PORT_EXPANSION_2
-	dc.w	5<<VOICES_ROW_SHIFT|VOICES_PORT_EXPANSION_2
-	dc.w	6<<VOICES_ROW_SHIFT|VOICES_PORT_EXPANSION_2
-	dc.w	7<<VOICES_ROW_SHIFT|VOICES_PORT_EXPANSION_2
-	dc.w	0<<VOICES_ROW_SHIFT|VOICES_PORT_EXPANSION_1
-	dc.w	1<<VOICES_ROW_SHIFT|VOICES_PORT_EXPANSION_1
-	dc.w	2<<VOICES_ROW_SHIFT|VOICES_PORT_EXPANSION_1
-	dc.w	3<<VOICES_ROW_SHIFT|VOICES_PORT_EXPANSION_1
-	dc.w	4<<VOICES_ROW_SHIFT|VOICES_PORT_EXPANSION_1
-	dc.w	5<<VOICES_ROW_SHIFT|VOICES_PORT_EXPANSION_1
-	dc.w	6<<VOICES_ROW_SHIFT|VOICES_PORT_EXPANSION_1
-	dc.w	7<<VOICES_ROW_SHIFT|VOICES_PORT_EXPANSION_1

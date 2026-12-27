@@ -2,3 +2,5 @@
 ; bytes from $104c4e), whose two calls are gone.
 	include	"features/xmod/xmod_stream.asm"
 	include	"features/board1/board1.asm"
+	include	"features/sound_chosen.asm"
+	include	"features/panel/panel_ready.asm"

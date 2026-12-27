@@ -5,45 +5,52 @@ fxpara_group:
 	cmpi.w	#UI_EFFECT_GROUP_COUNT-1,d5
 	rts
 
-fxpara_note_done:
-	; FRAME_VOICE_DSP_STATE_UPDATE, after a note's first frame (v2.33: jsr
-	; platform_dsp_channel_issue_command.l, the stop command, with D0/D1 its
-	; arguments): A3's voice becomes its effect group's, then the frame ends as
-	; any other does.
+fxpara_note:
+	; A3's voice starts a note of A4's Sound: it takes the Sound's effect group
+	; from the voice that had it.
 	bsr.b	fxpara_group
-	bhi.b	fxpara_frame_done
+	bhi.b	fxpara_note_done
 	lea	FXPARA_VOICES.w,a0
-	move.b	VOICE_PHYSICAL_VOICE_INDEX(a3),(a0,d5.w)
+	adda.w	d5,a0
+	moveq	#0,d0
+	move.b	(a0),d0
+	mulu.w	#VOICE_RECORD_STRIDE,d0
+	lea	VOICE_TABLE_BASE+VOICE_FRAME_TAIL.w,a1
+	bclr	d5,(a1,d0.l)
+	bset	d5,VOICE_FRAME_TAIL(a3)
+	move.b	VOICE_PHYSICAL_VOICE_INDEX(a3),(a0)
+fxpara_note_done:
+	rts
 
 fxpara_frame_done:
-	; Both frame paths' stop command (v2.33: jsr
-	; platform_dsp_channel_issue_command.l), then this frame's settings.
-	jsr	platform_dsp_channel_issue_command.l
-	lea	FXPARA_SUMS+4*FXPARA_SETTINGS.w,a2
-	moveq	#FXPARA_SETTINGS,d3
+	; After a frame whose voice has an effect group or starts a note: the
+	; settings, if its Sound still plays through a group the voice has.
 	bsr.b	fxpara_group
-	shi	d4
-	bhi.b	fxpara_setting
-	lea	FXPARA_VOICES.w,a0
-	move.b	(a0,d5.w),d0
-	cmp.b	VOICE_PHYSICAL_VOICE_INDEX(a3),d0
-	sne	d4
+	bhi.w	fxpara_none
+	btst	d5,VOICE_FRAME_TAIL(a3)
+	beq.b	fxpara_none
+	lea	MIDI_RAM_EFFECT_TYPES.w,a0
+	move.w	(a0,d5.w*2),d0
+	beq.b	fxpara_none
+	movem.l	d4/a2,-(sp)
+	jsr	fx_row.l
+	movea.l	a0,a2
+	moveq	#FXPARA_SETTINGS,d3
 fxpara_setting:
-	move.l	-(a2),d1
-	clr.l	(a2)
-	tst.b	d4
-	bne.b	fxpara_next
+	cmpi.w	#EFFECT_PARAM_3,d3
+	bne.b	fxpara_value
 	lea	MIDI_RAM_EFFECT_TYPES.w,a0
 	cmpi.w	#EFFECT_TYPE_OVERDRIVE,(a0,d5.w*2)
-	bne.b	fxpara_value
-	cmpi.w	#EFFECT_PARAM_3,d3
 	beq.b	fxpara_next
 fxpara_value:
+	moveq	#CONTROL_7BIT_MAX,d4
+	and.b	FX_ROW_FORMATS-EFFECT_PARAM_1(a2,d3.w),d4
 	moveq	#0,d0
 	move.b	fxpara_sound_bytes-EFFECT_PARAM_1(pc,d3.w),d0
 	move.b	(a4,d0.w),d0
+	eor.w	d4,d0
 	swap	d0
-	add.l	d1,d0
+	add.l	(FRAME_SUM_FX_PARA_1-4*EFFECT_PARAM_1,a4,d3.w*4),d0
 	bpl.b	fxpara_value_whole
 	moveq	#0,d0
 fxpara_value_whole:
@@ -54,12 +61,12 @@ fxpara_value_whole:
 	bls.b	fxpara_value_known
 	move.l	d1,d0
 fxpara_value_known:
+	eor.w	d4,d0
 	move.w	d5,d1
-	add.w	d1,d1
-	add.w	d5,d1
+	mulu.w	#MIDI_EFFECT_PARAMETER_CACHE_STRIDE/2,d1
 	add.w	d3,d1
 	lea	FXPARA_SENT.w,a0
-	cmp.l	(a0,d1.w*4),d0
+	cmp.w	(a0,d1.w*2),d0
 	beq.b	fxpara_next
 	move.l	d0,d2
 	move.w	d3,d1
@@ -68,9 +75,11 @@ fxpara_value_known:
 fxpara_next:
 	subq.w	#1,d3
 	bne.b	fxpara_setting
+	movem.l	(sp)+,d4/a2
+fxpara_none:
 	rts
 
 fxpara_sound_bytes:
-	; Para 1-3's Sound bytes.
+	; The Sound bytes of EFFECT_PARAM_1..6.
 	dc.b	SOUND_FX_PARAMETER_1,SOUND_FX_PARAMETER_2,SOUND_FX_PARAMETER_3
-	dc.b	ROM_ALIGNMENT_FILL_BYTE
+	dc.b	SOUND_FX_PARAMETER_4,SOUND_FX_PARAMETER_5,SOUND_FX_PARAMETER_6

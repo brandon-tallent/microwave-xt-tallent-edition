@@ -16,9 +16,7 @@ MPE_RAM            equ  EDITION_RAM
 MPE_RAM_BYTES      equ  64
 OSC2_TABLE_RAM     equ  MPE_RAM+MPE_RAM_BYTES
 OSC2_TABLE_RAM_BYTES equ  2
-MORPH_RAM          equ  OSC2_TABLE_RAM+OSC2_TABLE_RAM_BYTES
-MORPH_VOICE_BYTES  equ  4
-MORPH_RAM_BYTES    equ  VOICE_EXPANDED_COUNT*MORPH_VOICE_BYTES
+EDITION_STACK_FLOOR equ  $f600
 
 ; ---- Display formatter selectors ----
 ; ui_dispatch_display_parameter's stock table ends at
@@ -33,6 +31,7 @@ WAVE1_POSITION_FORMAT equ  ui_display_parameter_selector_max+7
 WAVE2_POSITION_FORMAT equ  ui_display_parameter_selector_max+8
 WARP1_AMOUNT_FORMAT equ  ui_display_parameter_selector_max+9
 WARP2_AMOUNT_FORMAT equ  ui_display_parameter_selector_max+10
+ENV_CURVE_FORMAT   equ  ui_display_parameter_selector_max+11
 
 ; ---- Osc menu bank (osc_bank.asm) ----
 ; Pages: 0 Osc1 1, 1 Osc1 2, 2 Osc2 1, 3 Osc2 2, 4 X-Mod, 5 Wave1 1, 6 Wave1
@@ -42,6 +41,18 @@ EDITION_OSC_PAGE_COUNT  equ  16
 EDITION_PAGE_XMOD       equ  4
 EDITION_PAGE_WAVE2_3    equ  9
 EDITION_PAGE_WARP       equ  10
+
+; ---- Filter menu bank (filter_bank.asm) ----
+; v2.33's 13 pages with [Effect 2] at 5, after [Effect].
+EDITION_FILTER_PAGE_COUNT equ 14
+
+; ---- Modulation menu bank (regen/regen_pages.asm) ----
+; v2.33's 36 pages with [Envelopes] at 2, after [Amplifier Env].
+EDITION_MOD_PAGE_COUNT  equ  37
+
+; ---- Global menu bank (ui/metadata/parameter_display_tables.asm) ----
+; v2.33's 12 pages with [MPE] for the website page, and [FX Lock].
+EDITION_GLOBAL_PAGE_COUNT equ 13
 
 ; ---- Page descriptors ----
 UI_PAGE_FLAG_XT_ONLY    equ  $04
@@ -53,9 +64,36 @@ EDITION_PAGE_DESCRIPTOR macro caption,title,slot0,slot1,slot2,slot3,callback,fla
 	endm
 
 ; ---- Extension regions ----
-EDITION_REGION_DEMO_END  equ  $1193fc
+EDITION_REGION_DEMO_END  equ  $119424
 EDITION_REGION_SEEDED_END equ  $10f6a6
+EDITION_REGION_ROW_FILL_END equ $10f0b8
+EDITION_REGION_COPY_RECORD_END equ $112cdc
+EDITION_REGION_TAIL_END equ $10ee68
+EDITION_REGION_WAVES_END equ $114a2a
+EDITION_REGION_SHAPES_END equ $114b48
 EDITION_REGION_RAMP_END  equ  $114abc
 EDITION_REGION_PANEL_END equ  $105a4c
 EDITION_REGION_WAIT_END  equ  $11a324
+EDITION_REGION_MODPAGES_END equ $103bc8
+EDITION_REGION_MW1_END   equ  $1155c2
+EDITION_REGION_DUMP_END  equ  $115ee8
+EDITION_REGION_STATUS_END equ $114076
+EDITION_REGION_MESSAGE_END equ $10b1ba
+EDITION_REGION_LOOKUP_END equ $10f752
+EDITION_REGION_PARAMETER_END equ $107858
+EDITION_REGION_EFFECTS_END equ $11e19c
 EDITION_REGION_OUTPUT_END equ $1199dc
+EDITION_REGION_RECORD_BASE_END equ $114728
+EDITION_REGION_PANEL_FRAME_END equ $100d5c
+EDITION_REGION_REFRESH_END equ $106612
+EDITION_REGION_ROWS_END  equ  $10ee3c
+EDITION_REGION_CALLBACKS_END equ $108fb8
+EDITION_REGION_ENGINE_END equ $11b55c
+EDITION_REGION_SEGMENT0_END equ $11b84a
+EDITION_REGION_SEGMENT1_END equ $11bb4a
+EDITION_REGION_SEGMENT2_END equ $11be4a
+EDITION_REGION_SEGMENT3_LOW_END equ $11c000
+EDITION_REGION_SEGMENT3_END equ $11c14a
+EDITION_REGION_SEGMENT4_END equ $11c44a
+EDITION_REGION_SLOTS_END equ $11ca35
+EDITION_REGION_QUEUE_END equ $11cb01

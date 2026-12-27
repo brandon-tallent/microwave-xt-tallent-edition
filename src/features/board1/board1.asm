@@ -1,6 +1,5 @@
 ; Board #1: a Microwave II's main board.
 
-BOARD1_VOICES           equ  8
 BOARD1_DSP_VARIANT_XT   equ  1
 CCR_Z_MASK              equ  $04
 
@@ -15,13 +14,12 @@ board1_not:
 	andi.b	#~CCR_Z_MASK,ccr
 	rts
 
-board1_voice_count:
-	cmpi.w	#PLATFORM_DSP_BOARD_CONFIG_THREE_DSPS,PLATFORM_DSP_BOARD_CONFIG.l
-	bne.b	board1_voice_count_single
-	jmp	voices_install_map.l
-board1_voice_count_single:
+board1_start:
+	jsr	frame_code_to_ram.l
+	move.b	#FXPARA_ALL_GROUPS,VOICE_TABLE_BASE+VOICE_FRAME_TAIL.w
 	bsr.b	board1
-	bne.b	board1_voice_count_done
-	move.w	#BOARD1_VOICES,VOICE_COUNT.l
-board1_voice_count_done:
-	jmp	ui_begin_global_init_dial_prime.l
+	bne.b	board1_start_test
+	st	BOARD1_FLAG.w
+board1_start_test:
+	cmpi.w	#PLATFORM_DSP_BOARD_CONFIG_THREE_DSPS,PLATFORM_DSP_BOARD_CONFIG.l
+	rts

@@ -1,4 +1,4 @@
-; Warp: the mode and parameter names (features/region_demo.asm).
+; Warp: the mode and parameter names (features/region_queue.asm).
 
 warp_mode_names:
 	dc.b	"   Off   "
@@ -11,6 +11,11 @@ warp_mode_names:
 	dc.b	"Asym +/- "
 	dc.b	" Mirror  "
 	dc.b	"Quantize "
+	dc.b	"  Sync   "
+	dc.b	"   FM    "
+	dc.b	"FM Noise "
+	dc.b	"   AM    "
+	dc.b	"   RM    "
 	if	*-warp_mode_names<>WARP_MODE_NAME_CHARS*(WARP_MODE_LAST+1)
 	error	"warp_mode_names needs one name a mode"
 	endif

@@ -1,0 +1,32 @@
+edition_filter_pages:
+	EDITION_PAGE_DESCRIPTOR	ui_page_caption_cutoff_resonance_type_keytrack,ui_page_title_filter1_1,62,63,64,65,ui_noop_callback,0,1
+edition_filter_page_filter1_2:
+	EDITION_PAGE_DESCRIPTOR	ui_page_caption_cutoff_env_amount_env_velocity_amount,ui_page_title_filter1_2,66,0,67,0,ui_filter1_desc_select,0,0
+	EDITION_PAGE_DESCRIPTOR	ui_page_caption_cutoff_filter_2_type_keytrack,ui_page_title_filter2,73,0,74,75,ui_noop_callback,0,1
+	EDITION_PAGE_DESCRIPTOR	ui_page_caption_volume_velocity_keytrack_chorus,ui_page_title_amplifier,77,79,80,82,ui_install_amp_page,0,1
+	EDITION_PAGE_DESCRIPTOR	ui_page_caption_type_fx_para1_fx_para2_fx_para3,ui_page_title_effect,SOUND_EFFECT_TYPE,SOUND_FX_PARAMETER_1,SOUND_FX_PARAMETER_2,SOUND_FX_PARAMETER_3,ui_install_effect_page,0,3
+fx_page_2:
+	EDITION_PAGE_DESCRIPTOR	ui_effect_text_speed_depth,fx_page_2_title,SOUND_EFFECT_TYPE,SOUND_FX_PARAMETER_4,SOUND_FX_PARAMETER_5,SOUND_FX_PARAMETER_6,ui_install_effect_page,0,2
+	EDITION_PAGE_DESCRIPTOR	ui_page_caption_panning_keytrack,ui_page_title_pan,84,85,0,0,ui_noop_callback,0,1
+	EDITION_PAGE_DESCRIPTOR	ui_page_caption_active_type_mode_time,ui_page_title_glide,87,88,89,90,ui_noop_callback,0,1
+	EDITION_PAGE_DESCRIPTOR	ui_page_caption_filterenv_amp_env_wave_env_free_env,ui_page_title_trigger_1,117,123,141,157,ui_noop_callback,0,1
+	EDITION_PAGE_DESCRIPTOR	ui_page_caption_mode_assign_detune_de_pan,ui_page_title_trigger_2,108,109,110,112,ui_noop_callback,0,0
+	EDITION_PAGE_DESCRIPTOR	ui_page_caption_active_tempo_clock_range,ui_page_title_arpeggiator_1,92,93,94,95,ui_noop_callback,0,1
+	EDITION_PAGE_DESCRIPTOR	ui_page_caption_pattern_direction_noteorder_velocity,ui_page_title_arpeggiator_2,96,97,98,99,ui_noop_callback,0,0
+	EDITION_PAGE_DESCRIPTOR	ui_page_caption_reset_on_pattern_start_length,ui_page_title_arpeggiator_3,100,0,0,101,ui_noop_callback,0,0
+	EDITION_PAGE_DESCRIPTOR	ui_page_caption_position_trigger,ui_page_title_arpeggiator_user_pattern,0,0,0,0,ui_install_arp_pattern_page,0,0
+	if	*-edition_filter_pages<>EDITION_FILTER_PAGE_COUNT*UI_PAGE_DESCRIPTOR_STRIDE
+	error	"edition_filter_pages must hold EDITION_FILTER_PAGE_COUNT pages"
+	endif
+fx_page_2_none:
+	EDITION_PAGE_DESCRIPTOR	ui_effect_text_blank,fx_page_2_title,SOUND_EFFECT_TYPE,0,0,0,ui_install_effect_page,0,2
+
+fx_page_2_title:
+	dc.b	"[Effect 2]",0
+fx_para_4_name:
+	dc.b	"FX Para 4",0
+fx_para_5_name:
+	dc.b	"FX Para 5",0
+fx_para_6_name:
+	dc.b	"FX Para 6",0
+	dc.b	0

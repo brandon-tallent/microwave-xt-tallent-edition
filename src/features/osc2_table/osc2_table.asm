@@ -1,14 +1,5 @@
 ; Osc2 wavetable: Sound byte $23 gives Osc2 its own wavetable.
 
-osc2_table_block:
-	move.b	VOICE_RECORD_SELECTOR_LOW(a3),d0
-	btst	d0,OSC2_TABLE_OWN_MASK
-	beq.b	osc2_table_block_own
-	eori.b	#OSC2_TABLE_PARTNER_FLIP,d0
-osc2_table_block_own:
-	addq.b	#VOICE_SELECTOR_PACK_BIAS,d0
-	rts
-
 osc2_table_service:
 	move.w	PLATFORM_TIMER_TICK_COUNT,ui_service_tick_snapshot.w
 	move.w	ui_service_tick_snapshot.w,d0
@@ -82,6 +73,8 @@ osc2_table_load_number:
 	cmp.w	0(a0,d1.w*2),d0
 	beq.b	osc2_table_load_ready
 	bclr	d2,OSC2_TABLE_OWN_MASK
+	tst.b	WAVES_PENDING
+	bne.b	osc2_table_load_return
 	jsr	SYNTH_LOAD_SLOT_WAVETABLE.l
 osc2_table_load_ready:
 	bset	d2,d7

@@ -207,7 +207,7 @@ mpe_rpn_bend_range:
 	move.b	#MPE_MEMBER_BEND_DEFAULT,MPE_MEMBER_BEND_RANGE
 	move.b	#1,MPE_BEND_RANGES_VALID
 mpe_rpn_bend_range_set:
-	move.b	#MPE_BEND_RANGE_MAX,GLOBAL_BEND_RANGE
+	bsr.w	mpe_zone_bend_range
 	move.b	MIDI_DISPATCH_PACKET_DATA_2_OFFSET(a5),d0
 	cmpi.b	#MPE_BEND_RANGE_MAX,d0
 	bls.b	mpe_rpn_bend_range_store
@@ -269,8 +269,14 @@ mpe_configure_ranges:
 	move.b	#1,MPE_BEND_RANGES_VALID
 mpe_configure_bend_range:
 	move.b	#MPE_BEND_RANGE_MAX,GLOBAL_BEND_RANGE
+	bra.w	plans_unchecked
 mpe_configure_done:
 	rts
+mpe_zone_bend_range:
+	; A Zone's bends have the widest Global Range.
+	cmpi.b	#MPE_BEND_RANGE_MAX,GLOBAL_BEND_RANGE
+	beq.b	mpe_configure_done
+	bra.b	mpe_configure_bend_range
 
 mpe_reset_zone_channels:
 	; Reset the controller tables of channels 1 through D1+1 to their power-on
@@ -341,7 +347,7 @@ mpe_bend_apply:
 mpe_bend_apply_zone:
 	tst.b	MPE_BEND_RANGES_VALID
 	beq.b	mpe_bend_apply_store
-	move.b	#MPE_BEND_RANGE_MAX,GLOBAL_BEND_RANGE
+	bsr.w	mpe_zone_bend_range
 mpe_bend_apply_store:
 	lea	VOICE_CHANNEL_PITCH_BEND_TABLE,a0
 	move.w	a6,d0
@@ -443,21 +449,6 @@ mpe_scale_bend:
 	divs.w	d5,d0
 	ext.l	d0
 mpe_scale_bend_done:
-	rts
-
-mpe_osc1_bend_range:
-	moveq	#0,d1
-	move.b	SOUND_OSC1_BEND_RANGE(a4),d1
-	bra.b	mpe_osc_bend_range
-
-mpe_osc2_bend_range:
-	moveq	#0,d1
-	move.b	SOUND_OSC2_BEND_RANGE(a4),d1
-mpe_osc_bend_range:
-	cmpi.b	#MPE_MODE_ZONE_BEND,MPE_MODE
-	bne.b	mpe_osc_bend_range_done
-	moveq	#MPE_BEND_RANGE_GLOBAL,d1
-mpe_osc_bend_range_done:
 	rts
 
 mpe_clamp_bend:
@@ -573,7 +564,7 @@ mpe_note_on:
 	beq.w	mpe_note_on_done
 	tst.b	MPE_BEND_RANGES_VALID
 	beq.b	mpe_note_on_bend
-	move.b	#MPE_BEND_RANGE_MAX,GLOBAL_BEND_RANGE
+	bsr.w	mpe_zone_bend_range
 mpe_note_on_bend:
 	moveq	#0,d2
 	tst.w	d1
