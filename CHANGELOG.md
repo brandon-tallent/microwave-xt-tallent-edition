@@ -6,6 +6,10 @@ and on the second line of the XT's display as it starts up.
 
 ## Unreleased
 
+## 1.2.1 — 2026-12-30
+
+- The web patcher accepts 2.33 ROM images split into two 128 KiB files
+
 ## 1.2.0 — 2026-12-27
 
 A more responsive instrument: the knobs, scanning through Sounds and loading them are all

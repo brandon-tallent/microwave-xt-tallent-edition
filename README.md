@@ -32,7 +32,7 @@ See the [New Features Guide](https://brandon-tallent.github.io/microwave-xt-tall
 4. Play the file. The display reads `Receiving System Update...` for about two and a half minutes, then `Updating System...`. Don't switch the XT off while it does.
 5. The XT restarts. As it starts up, the second line of the display names the Tallent Edition.
 
-Your file stays in your browser; nothing is uploaded. To use the patcher
+Your files stay in your browser; nothing is uploaded. To use the patcher
 offline, click **Save this tool for offline use** on the page, then open the
 downloaded HTML file in a current browser.
 
@@ -51,8 +51,8 @@ The patcher also patches a ROM image for Xenia, the Microwave XT emulator in
 
 1. Open the patcher and select your Xenia ROM image: the 256 KiB `.bin` file
    with OS 2.33. A new ROM image, named after yours and ending `_tallent.bin`,
-   downloads automatically.
-2. Put the new file in the folder Xenia loads its ROM from, and move every
+   downloads automatically. Dual ROM images can be uploaded together.
+2. Put what downloaded in the folder Xenia loads its ROM from, and move every
    other Microwave ROM image out of that folder. Xenia loads the ROM with the
    highest OS version, and both files report OS 2.33.
 3. Start Xenia. As it starts up, the second line of the display names the

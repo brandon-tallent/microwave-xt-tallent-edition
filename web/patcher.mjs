@@ -1,11 +1,15 @@
 // Browser equivalent of patcher.py: apply the patch to the user's own copy
-// of Waldorf's update, or of a ROM image for the Xenia emulator, entirely on
-// their computer.
+// of Waldorf's update, or of a ROM image (whole, or split into the halves of
+// the two flash chips), entirely on their computer.
 const MAX_UPDATE_BYTES = 1000000;
 const ERASED = 0xff;
 // A ROM image is the whole 256 KiB flash, from the OS bank at its start.
 const ROM_BYTES = 0x40000;
 const ROM_PREFIX = [0xc0, 0xde];
+// A split ROM image has one file for each flash chip: the even bytes, which
+// start C0 00, and the odd bytes, which start DE 00.
+const HALF_ROM_BYTES = ROM_BYTES / 2;
+const EVEN_PREFIX = [0xc0, 0x00], ODD_PREFIX = [0xde, 0x00];
 // The OS version text, as Xenia reads it: digit, '.', two digits.
 const ROM_VERSION_AT = 0x2f, ROM_VERSION_END = 0x33;
 const ROM_SUFFIX = '_tallent.bin';
@@ -220,7 +224,23 @@ export function decodePatch(bundle) {
   return {hunks, extension: {start, data: extension}, result: patch.result};
 }
 
-const isRom = file => file.length === ROM_BYTES && ROM_PREFIX.every((byte, n) => file[n] === byte);
+const isImage = (data, size, prefix) => data.length === size && prefix.every((byte, n) => data[n] === byte);
+const isRom = data => isImage(data, ROM_BYTES, ROM_PREFIX);
+const isEvenHalf = data => isImage(data, HALF_ROM_BYTES, EVEN_PREFIX);
+const isOddHalf = data => isImage(data, HALF_ROM_BYTES, ODD_PREFIX);
+const isHalf = data => isEvenHalf(data) || isOddHalf(data);
+
+function joinHalves(even, odd) {
+  const rom = new Uint8Array(ROM_BYTES);
+  even.forEach((byte, n) => { rom[2 * n] = byte; });
+  odd.forEach((byte, n) => { rom[2 * n + 1] = byte; });
+  return rom;
+}
+
+function romName(fileName, version) {
+  const stem = fileName.replace(/^.*[\\/]/, '').replace(/\.[^.]*$/, '');
+  return (stem || `mw2_xt_v${version.replace('.', '')}`) + ROM_SUFFIX;
+}
 
 // The OS version text in a ROM image, or '' when it has none.
 function romVersion(rom) {
@@ -228,15 +248,26 @@ function romVersion(rom) {
   return /^\d\.\d\d$/.test(text) ? text : '';
 }
 
-// Patches either file a user has: Waldorf's update MIDI file, giving an
-// update for the XT, or a ROM image, giving a ROM image for Xenia. Returns
-// the patched OS overlay and the patched file, which is the same kind as
-// the input (`kind` is 'update' or 'rom'), and a ROM image's file name.
-export async function patchFirmware(file, bundle, fileName = '') {
+// Patches what a user has, as a list of {name, data}: Waldorf's update MIDI
+// file, a ROM image, or the two halves of a split ROM image in either order.
+// Returns `kind` ('update' or 'rom'), the patched OS overlay, the whole patched
+// update or ROM image, and for a ROM image `files`: the same files as
+// the input, patched, as {name, data}.
+export async function patchFirmware(sources, bundle) {
   const {layout} = bundle;
   const patch = decodePatch(bundle);
   const version = layout.firmware.version;
-  const unknown = `Choose Waldorf’s OS ${version} update (${layout.firmware.update_name}) or an OS ${version} ROM image for Xenia.`;
+  const unknown = `Choose Waldorf’s OS ${version} update (${layout.firmware.update_name}) or an OS ${version} ROM image.`;
+  let file = sources[0].data;
+  const split = sources.some(source => isHalf(source.data));
+  if (split) {
+    const even = sources.find(source => isEvenHalf(source.data)), odd = sources.find(source => isOddHalf(source.data));
+    require(sources.length > 1, `${sources[0].name} is half of a split ROM image. Select both halves together.`);
+    require(sources.length === 2 && even && odd, 'Select the two different halves of one ROM image, and no other file.');
+    file = joinHalves(even.data, odd.data);
+  } else {
+    require(sources.length === 1, 'Select one file, or both halves of a split ROM image.');
+  }
   require(file.length <= MAX_UPDATE_BYTES, unknown);
   const kind = isRom(file) ? 'rom' : 'update';
   let stock, wrong;
@@ -255,15 +286,17 @@ export async function patchFirmware(file, bundle, fileName = '') {
   overlay.set(stock);
   for (const {address, data} of patch.hunks) overlay.set(data, address - base);
   overlay.set(patch.extension.data, patch.extension.start - base);
-  let output, name;
+  let output, files;
   if (kind === 'rom') {
     // The extension goes into erased flash after the stock OS; the factory
     // waves, Sounds and Multis after the OS bank stay as they are.
     require(file.subarray(stock.length, overlay.length).every(byte => byte === ERASED), wrong);
     output = file.slice();
     output.set(overlay);
-    const stem = fileName.replace(/^.*[\\/]/, '').replace(/\.[^.]*$/, '');
-    name = (stem || `mw2_xt_v${version.replace('.', '')}`) + ROM_SUFFIX;
+    files = sources.map(({name, data}) => {
+      const first = isOddHalf(data) ? 1 : 0;
+      return {name: romName(name, version), data: split ? output.filter((_, at) => at % 2 === first) : output};
+    });
   } else {
     output = repack(file, overlay);
   }
@@ -272,5 +305,5 @@ export async function patchFirmware(file, bundle, fileName = '') {
       (kind === 'rom' || patch.result.update_sha256 === await sha256(output)),
       'The patched file failed verification.');
   }
-  return {overlay, output, kind, name};
+  return {overlay, output, kind, files};
 }

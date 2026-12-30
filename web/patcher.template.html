@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Create the Microwave XT Tallent Edition, an unofficial firmware extension, from your own copy of Waldorf's update or your own Xenia ROM image, entirely in your browser.">
+<meta name="description" content="Create the Microwave XT Tallent Edition, an unofficial firmware extension, from your own copy of Waldorf's update or your own ROM image, entirely in your browser.">
 <meta name="theme-color" content="#fafaf8">
 <title>Microwave XT Tallent Edition</title>
 <style>
@@ -24,8 +24,7 @@ small { display:block; color:#535d57; font-size:.875rem; margin-top:.8rem; }
 #status { margin:.9rem 0 0; }
 #status:empty { display:none; }
 #status[data-error="true"] { color:#a12924; }
-#download { display:inline-block; margin-top:.75rem; }
-[hidden] { display:none !important; }
+#downloads a { display:block; margin-top:.75rem; overflow-wrap:anywhere; }
 footer { color:#535d57; font-size:.875rem; }
 .filename { overflow-wrap:anywhere; }
 .version { color:#535d57; margin:-1rem 0 1.5rem; }
@@ -37,13 +36,13 @@ footer { color:#535d57; font-size:.875rem; }
 <h1>Microwave XT<br>Tallent Edition</h1>
 <p class="version">Version {{VERSION}} · <a href="https://github.com/brandon-tallent/microwave-xt-tallent-edition/blob/main/CHANGELOG.md">What’s new</a></p>
 <p>For a Microwave II, XT or XTk: download Waldorf’s operating system 2.33 update (<span class="filename">mw2_xt_xtk_sys_v233.mid</span>) from <a href="https://waldorfmusic.com/legacy-microwave-ii-xt-xtk-series/">Waldorf’s Microwave II/XT/XTk page</a>, then select it below. A new update file downloads automatically.</p>
-<p>For the Xenia emulator: select your 256 KiB OS 2.33 ROM image. A new ROM image downloads automatically.</p>
+<p>For the Xenia emulator: select a single 256k 2.33 ROM image or both 128k images.</p>
 <div class="picker">
 <label for="firmware">OS 2.33 update or ROM image</label>
-<input type="file" id="firmware" aria-describedby="privacy status">
-<small id="privacy">Your file stays in your browser. Nothing is uploaded. This tool also works offline.</small>
+<input type="file" id="firmware" multiple aria-describedby="privacy status">
+<small id="privacy">Your files stay in your browser. Nothing is uploaded. This tool also works offline.</small>
 <p id="status" role="status" aria-live="polite"></p>
-<a id="download" download="microwave-xt-tallent-edition-{{VERSION}}.mid" hidden>Download patched file</a>
+<div id="downloads" data-update-name="microwave-xt-tallent-edition-{{VERSION}}.mid"></div>
 <noscript><p>Enable JavaScript to patch the file in your browser.</p></noscript>
 </div>
 <footer>

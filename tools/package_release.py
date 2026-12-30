@@ -25,13 +25,13 @@ def main():
     layout = json.loads((ROOT / "src/patch_layout.json").read_text())
     patch = json.loads((ROOT / "build" / PATCH_NAME).read_text())
     patch.pop("result", None)
-    patch["result"] = apply(Path(sys.argv[1]), ROOT / "build" / PATCH_NAME)
+    patch["result"] = apply(ROOT / "build" / PATCH_NAME, Path(sys.argv[1]))
     encoded = (json.dumps(patch, indent=1) + "\n").encode()
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)
     (dist / PATCH_NAME).write_bytes(encoded)
     # The result is checked as the page checks it.
-    if apply(Path(sys.argv[1]), dist / PATCH_NAME) != patch["result"]:
+    if apply(dist / PATCH_NAME, Path(sys.argv[1])) != patch["result"]:
         raise ValueError("the packaged patch makes different files")
 
     web = ROOT / "web"

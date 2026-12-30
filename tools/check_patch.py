@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
 """Check a built patch against the layout. Given Waldorf's update file or an
 OS 2.33 ROM image as well, apply the patch to each with the browser patcher
-under Node; every file must give the same patched OS."""
+under Node, and to the ROM image split into its two halves; all must give the
+same patched OS, and the halves the same ROM image."""
 import json
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def apply(source: Path, patch: Path) -> dict:
-    """The SHA-256 of the OS and patched file web/patcher.mjs makes."""
-    result = subprocess.run(["node", str(ROOT / "tools/apply_patch.mjs"), str(source), str(patch)],
+ROM_BYTES = 0x40000
+
+
+def apply(patch: Path, *sources: Path) -> dict:
+    """The SHA-256 of the OS and patched file web/patcher.mjs makes from an
+    update, a ROM image or both halves of one."""
+    result = subprocess.run(["node", str(ROOT / "tools/apply_patch.mjs"), str(patch), *map(str, sources)],
                             capture_output=True, text=True)
     if result.returncode:
         raise ValueError(result.stderr.strip() or "the browser patcher failed")
@@ -34,9 +40,18 @@ def main():
         return
     oses = set()
     for source in sources:
-        made = apply(source, patch_path)
+        made = apply(patch_path, source)
         oses.add(made["overlay_sha256"])
         print(f"applied to {source.name}: OS SHA-256 {made['overlay_sha256']}")
+        rom = source.read_bytes()
+        if len(rom) == ROM_BYTES:
+            with tempfile.TemporaryDirectory() as folder:
+                even, odd = Path(folder) / "even.bin", Path(folder) / "odd.bin"
+                even.write_bytes(rom[0::2])
+                odd.write_bytes(rom[1::2])
+                if apply(patch_path, odd, even) != made:
+                    raise ValueError("the halves of the ROM image give a different ROM image")
+            print(f"applied to the halves of {source.name}: the same ROM image")
     if len(oses) != 1:
         raise ValueError("the files give different patched OS images")
 
